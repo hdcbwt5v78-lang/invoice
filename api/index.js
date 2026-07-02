@@ -337,6 +337,22 @@ export default async function handler(req, res) {
     if (path === '/webhooks/sendgrid')  return await handleWebhookSendgrid(req, res)
     if (path === '/webhooks/twilio')    return await handleWebhookTwilio(req, res)
 
+    // Temporary diagnostic — remove after setup is confirmed working
+    if (path === '/debug') {
+      const hasJson = !!process.env.GOOGLE_CREDENTIALS_JSON
+      const hasEmail = !!process.env.GOOGLE_CLIENT_EMAIL
+      const hasKey = !!process.env.GOOGLE_PRIVATE_KEY
+      let parseError = null
+      if (hasJson) { try { JSON.parse(process.env.GOOGLE_CREDENTIALS_JSON) } catch (e) { parseError = e.message } }
+      return json(res, 200, {
+        GOOGLE_CREDENTIALS_JSON: hasJson ? (parseError ? 'SET BUT INVALID: ' + parseError : 'SET and valid JSON') : 'NOT SET',
+        GOOGLE_CLIENT_EMAIL: hasEmail ? process.env.GOOGLE_CLIENT_EMAIL : 'NOT SET',
+        GOOGLE_PRIVATE_KEY: hasKey ? 'SET — starts with: ' + process.env.GOOGLE_PRIVATE_KEY.slice(0, 40) : 'NOT SET',
+        SPREADSHEET_ID: process.env.SPREADSHEET_ID || 'NOT SET',
+        APP_SECRET: !!process.env.APP_SECRET ? 'SET' : 'NOT SET',
+      })
+    }
+    
     // Dynamic: /audit/:invoice
     const auditMatch = path.match(/^\/audit\/(.+)$/)
     if (auditMatch) return await handleAuditInvoice(req, res, decodeURIComponent(auditMatch[1]))
